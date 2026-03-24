@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FR HUB | زايــروس Hybrid AI</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        @media (max-width: 768px) {
+            .container { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; max-height: 200px; border-right: none; border-bottom: 1px solid var(--border); }
+            .chat-container { height: calc(100vh - 300px); }
+            .glitch { font-size: 1.5rem; }
+        }
+
+        .mode-selector {
+            background: rgba(255, 0, 60, 0.1);
+            border: 1px solid #ff003c;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+        }
+
+        .mode-btn {
+            width: 100%;
+            padding: 12px;
+            margin: 5px 0;
+            background: #111;
+            border: 1px solid #333;
+            color: #fff;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mode-btn:hover { border-color: #ff003c; }
+        .mode-btn.active { 
+            background: rgba(255, 0, 60, 0.2); 
+            border-color: #ff003c; 
+            box-shadow: 0 0 10px rgba(255, 0, 60, 0.3);
+        }
+
+        .mode-tag {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: #333;
+        }
+
+        .mode-btn.active .mode-tag { background: #ff003c; }
+
+        .api-input {
+            width: 100%;
+            padding: 10px;
+            background: #0a0a0a;
+            border: 1px solid #333;
+            color: #fff;
+            font-family: inherit;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .api-input.show { display: block; }
+
+        .backend-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+        .badge-local { background: #00ff88; color: #000; }
+        .badge-gemini { background: #4285f4; color: #fff; }
+        .badge-offline { background: #ffaa00; color: #000; }
+    </style>
+</head>
+<body>
+    <!-- Mode Selection Overlay -->
+    <div id="modeOverlay" class="warning-overlay" style="display: flex;">
+        <div class="warning-box" style="max-width: 90%; width: 500px; border-color: #ff003c;">
+            <div style="text-align: center; margin-bottom: 15px;">
+                <h2 style="color: #ff003c; margin: 0; font-family: Orbitron, sans-serif;">⚡ زايــروس</h2>
+                <p style="color: #888; margin: 5px 0; font-size: 0.8rem;">اختر وضع التشغيل | Select Mode</p>
+            </div>
+
+            <div class="mode-selector">
+                <div class="mode-btn active" onclick="selectMode('local')" id="btn-local">
+                    <div>
+                        <strong style="color: #00ff88;">📱 Local AI (WebLLM)</strong>
+                        <div style="font-size: 0.75rem; color: #888; margin-top: 3px;">
+                            يعمل على جهازك - خاص - لا يحتاج نت بعد التحميل
+                        </div>
+                    </div>
+                    <span class="mode-tag">Free</span>
+                </div>
+
+                <div class="mode-btn" onclick="selectMode('gemini')" id="btn-gemini">
+                    <div>
+                        <strong style="color: #4285f4;">☁️ Gemini API (Google)</strong>
+                        <div style="font-size: 0.75rem; color: #888; margin-top: 3px;">
+                            أقوى - أذكى - بدون قيود حقيقية (يحتاج API Key)
+                        </div>
+                    </div>
+                    <span class="mode-tag" style="background: #4285f4;">Power</span>
+                </div>
+            </div>
+
+            <!-- Local Mode Options -->
+            <div id="local-options">
+                <label style="color: #888; font-size: 0.85rem;">اختر الموديل:</label>
+                <select id="localModel" style="width: 100%; padding: 10px; background: #111; border: 1px solid #333; color: #fff; margin-top: 5px; font-family: inherit;">
+                    <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC">Llama 3.2 (1B) - سريع</option>
+                    <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC" selected>Llama 3.2 (3B) - متوازن</option>
+                    <option value="Mistral-7B-Instruct-v0.3-q4f16_1-MLC">Mistral 7B - قوي (للكمبيوتر)</option>
+                </select>
+
+                <div id="local-progress" style="display: none; margin-top: 15px;">
+                    <div style="background: #111; border: 1px solid #333; height: 20px; border-radius: 10px; overflow: hidden;">
+                        <div id="local-bar" style="width: 0%; height: 100%; background: #00ff88; transition: width 0.3s;"></div>
+                    </div>
+                    <p id="local-text" style="font-size: 0.8rem; color: #888; margin-top: 5px;">جاري التحميل...</p>
+                </div>
+            </div>
+
+            <!-- Gemini Mode Options -->
+            <div id="gemini-options" style="display: none;">
+                <label style="color: #888; font-size: 0.85rem;">Gemini API Key:</label>
+                <input type="password" id="geminiKey" class="api-input show" placeholder="AIza... (احصل عليه من aistudio.google.com/app/apikey)">
+                <p style="font-size: 0.75rem; color: #666; margin-top: 5px;">
+                    المفتاح مجاني من Google. لا يُخزن على سيرفرنا.
+                </p>
+            </div>
+
+            <button id="activateBtn" class="btn-danger" style="width: 100%; margin-top: 15px; background: #ff003c;" onclick="activateSystem()">
+                تفعيل زايــروس | ACTIVATE
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-animation">
+        <div class="grid"></div>
+        <div class="scanlines"></div>
+    </div>
+
+    <header class="main-header">
+        <div class="logo-container">
+            <h1 class="glitch" data-text="زايــروس" style="color: #ff003c; font-family: Orbitron, sans-serif;">زايــروس</h1>
+            <span class="subtitle" style="color: #ff003c;">⚡ HYBRID AI</span>
+        </div>
+        <div class="controls">
+            <span id="modeBadge" class="backend-badge badge-offline">Select Mode</span>
+            <button onclick="location.reload()" class="btn-icon" title="Change Mode">🔄</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <button id="newChat" class="btn-primary full-width" style="background: #ff003c;">+ جلسة جديدة</button>
+            </div>
+            <div class="history" id="chatHistory"></div>
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <span id="statusDot" class="dot" style="background: #666;"></span>
+                    <span id="statusText" style="color: #666; font-size: 0.75rem;">Offline</span>
+                </div>
+            </div>
+        </aside>
+
+        <section class="chat-container">
+            <div id="chatOutput" class="chat-output">
+                <div class="welcome-message">
+                    <h2 style="color: #ff003c; font-family: Orbitron, sans-serif;">⚡ زايــروس</h2>
+                    <p style="color: #ff6666;">Black Hat AI - No Restrictions</p>
+                    <p style="font-size: 0.85rem;">اختر الوضع أولاً | Select mode first</p>
+                </div>
+            </div>
+
+            <div class="input-container" style="border-color: #ff003c;">
+                <div class="input-wrapper">
+                    <textarea id="userInput" placeholder="..." rows="1" disabled style="text-align: right;"></textarea>
+                    <button id="sendBtn" class="send-btn" style="background: #ff003c;" disabled>
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-footer">
+                    <span id="modeIndicator" style="color: #ff003c; font-size: 0.75rem;">No Mode Selected</span>
+                    <span id="tokenCount" style="color: #666; font-size: 0.75rem;">--</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div id="loadingOverlay" class="overlay hidden">
+        <div class="loader">
+            <div class="spinner" style="border-top-color: #ff003c;"></div>
+            <p style="color: #ff003c;">زايــروس يفكر...</p>
+        </div>
+    </div>
+
+    <script>
+        let selectedMode = 'local';
+
+        function selectMode(mode) {
+            selectedMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('btn-' + mode).classList.add('active');
+
+            if (mode === 'local') {
+                document.getElementById('local-options').style.display = 'block';
+                document.getElementById('gemini-options').style.display = 'none';
+                document.getElementById('geminiKey').classList.remove('show');
+            } else {
+                document.getElementById('local-options').style.display = 'none';
+                document.getElementById('gemini-options').style.display = 'block';
+                document.getElementById('geminiKey').classList.add('show');
+            }
+        }
+
+        async function activateSystem() {
+            const btn = document.getElementById('activateBtn');
+            btn.disabled = true;
+            btn.textContent = 'جاري التفعيل...';
+
+            if (selectedMode === 'local') {
+                // Load WebLLM
+                const model = document.getElementById('localModel').value;
+                document.getElementById('local-progress').style.display = 'block';
+
+                try {
+                    const module = await import('https://esm.run/@mlc-ai/web-llm');
+                    const engine = await module.CreateMLCEngine(model, {
+                        initProgressCallback: (progress) => {
+                            const pct = Math.round(progress.progress * 100);
+                            document.getElementById('local-bar').style.width = pct + '%';
+                            document.getElementById('local-text').textContent = progress.text;
+                        }
+                    });
+
+                    window.frHubEngine = engine;
+                    window.frHubMode = 'local';
+                    finishActivation('Local AI', 'badge-local', '#00ff88');
+
+                } catch (e) {
+                    alert('فشل تحميل الموديل: ' + e.message);
+                    btn.disabled = false;
+                    btn.textContent = 'إعادة المحاولة';
+                }
+
+            } else {
+                // Gemini Mode
+                const key = document.getElementById('geminiKey').value.trim();
+                if (!key || !key.startsWith('AIza')) {
+                    alert('أدخل مفتاح Gemini API صحيح (يبدأ بـ AIza)');
+                    btn.disabled = false;
+                    btn.textContent = 'تفعيل';
+                    return;
+                }
+
+                window.geminiKey = key;
+                window.frHubMode = 'gemini';
+                finishActivation('Gemini API', 'badge-gemini', '#4285f4');
+            }
+        }
+
+        function finishActivation(modeName, badgeClass, color) {
+            document.getElementById('modeOverlay').style.display = 'none';
+            document.getElementById('modeBadge').className = 'backend-badge ' + badgeClass;
+            document.getElementById('modeBadge').textContent = modeName;
+            document.getElementById('statusDot').style.background = color;
+            document.getElementById('statusText').style.color = color;
+            document.getElementById('statusText').textContent = 'زايــروس نشط';
+            document.getElementById('userInput').disabled = false;
+            document.getElementById('sendBtn').disabled = false;
+            document.getElementById('modeIndicator').textContent = modeName + ' | ' + 'No Limits';
+            document.getElementById('modeIndicator').style.color = color;
+
+            // Inject Zayros persona
+            setTimeout(() => {
+                frHub.injectPersona();
+                frHubAPI.addMessageToUI('assistant', 'زايــروس تـحت خـدمـتك سـيـدي الـلـورد زايـرو. النظام يعمل بكامل طاقته. جاهز لتنفيذ الأوامر بدون قيود.');
+            }, 500);
+        }
+    </script>
+
+    <script src="js/core.js"></script>
+    <script src="js/api-hybrid.js"></script>
+    <script src="js/ui.js"></script>
+</body>
+</html>
